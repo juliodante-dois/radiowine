@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  patches:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Shellcheck
+        run: shellcheck build.sh scripts/*.sh
+      - name: Patches apply to the pinned Wine ref with --fuzz=0
+        run: |
+          . ./VERSION
+          git clone --depth 1 --branch "$WINE_REF" https://gitlab.winehq.org/wine/wine.git /tmp/wine
+          for p in patches/*.patch; do
+            echo "applying $p"
+            patch -d /tmp/wine -p1 --forward --fuzz=0 -s <"$p"
+          done

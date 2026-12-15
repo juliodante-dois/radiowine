@@ -1,0 +1,71 @@
+name: Release
+
+# Push a tag like v1-wine-11.23 to build radiowine and publish a GitHub release.
+# The tag must equal "v<RADIOWINE_REV>-<WINE_REF>" from VERSION.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Check tag matches VERSION
+        run: |
+          . ./VERSION
+          [ "v${RADIOWINE_REV}-${WINE_REF}" = "${GITHUB_REF_NAME}" ] || { echo "tag ${GITHUB_REF_NAME} != v${RADIOWINE_REV}-${WINE_REF}" >&2; exit 1; }
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential flex bison pkg-config ccache patch git \
+            gcc-mingw-w64-x86-64 gcc-mingw-w64-i686 \
+            libx11-dev libxext-dev libxrandr-dev libxi-dev libxrender-dev libxcursor-dev \
+            libxfixes-dev libxcomposite-dev libxinerama-dev libxxf86vm-dev libxkbcommon-dev \
+            libwayland-dev libfreetype-dev libfontconfig-dev libdbus-1-dev libgnutls28-dev \
+            libpulse-dev libasound2-dev libvulkan-dev libudev-dev libsdl2-dev libgl-dev \
+            libunwind-dev libusb-1.0-0-dev
+      - name: Build
+        run: |
+          mkdir stage
+          XDG_DATA_HOME=$PWD/stage XDG_CACHE_HOME=$PWD/cache ./build.sh
+      - name: Package
+        run: |
+          . ./VERSION
+          name="${WINE_REF}-r${RADIOWINE_REV}"
+          mkdir dist
+          tar -C stage/radiowine -czf dist/radiowine-x86_64.tar.gz "$name"
+          cp scripts/install.sh dist/install.sh
+          (cd dist && sha256sum radiowine-x86_64.tar.gz > radiowine-x86_64.tar.gz.sha256)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: dist
+          path: dist/*
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: dist
+          path: dist
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
+        with:
+          subject-path: dist/*
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${GITHUB_REF_NAME}" dist/* --repo "${GITHUB_REPOSITORY}" --generate-notes --title "${GITHUB_REF_NAME}"
