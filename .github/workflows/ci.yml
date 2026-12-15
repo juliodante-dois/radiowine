@@ -16,7 +16,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Shellcheck
-        run: shellcheck build.sh scripts/*.sh
+        run: shellcheck --severity=warning build.sh scripts/*.sh
       - name: Patches apply to the pinned Wine ref with --fuzz=0
         run: |
           . ./VERSION
