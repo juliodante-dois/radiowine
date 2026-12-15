@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: radiowine <radiowine@localhost>
+Date: Tue, 15 Dec 2026 00:00:00 +0000
+Subject: [PATCH] winex11: Keep owned window moves in the win32u move loop.
+
+Owned windows (dock panels, palettes) track the drag themselves: Roblox
+Studio places its dock guides from the WM_MOVING/WM_MOVE updates that
+win32u's move loop sends, which a window-manager-run drag never does.
+Fall back to the win32u loop for owned windows. Idea from TuxBlox.
+---
+ dlls/winex11.drv/window.c | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/dlls/winex11.drv/window.c b/dlls/winex11.drv/window.c
+--- a/dlls/winex11.drv/window.c
++++ b/dlls/winex11.drv/window.c
+@@ -3656,6 +3656,9 @@
+     {
+     case SC_MOVE:
+         if (!hittest) dir = _NET_WM_MOVERESIZE_MOVE_KEYBOARD;
++        /* Owned windows (dock panels, palettes) track the drag themselves: Studio places its dock
++         * guides from the position updates win32u's move loop sends, which a WM-run drag never does. */
++        else if (NtUserGetWindowRelative( hwnd, GW_OWNER )) goto failed;
+         else dir = _NET_WM_MOVERESIZE_MOVE;
+         break;
+     case SC_SIZE:
+-- 
+2.47.0
+
