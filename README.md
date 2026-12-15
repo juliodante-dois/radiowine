@@ -58,3 +58,7 @@ With `runner.kind = "auto"` or `"wine"`, radiostrap detects
 
 LGPL-2.1-or-later, like Wine (see `LICENSE`). The vendored portal patches carry no
 explicit license of their own; they modify LGPL-licensed Wine files.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). AI-assisted work is fine; say so in your PR.
