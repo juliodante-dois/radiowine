@@ -10,6 +10,8 @@ A build script for a patched Wine tuned for Roblox Studio under
 - **Dock-panel drags.** Owned windows (Studio's dock panels, palettes) are moved by
   win32u's own move loop instead of the window manager, so Studio receives the
   position updates it needs to show dock guides and dock the panel.
+- **Hidden viewports.** A hidden 3D child window no longer paints over what replaced it
+  (the play-mode viewport covering a script tab).
 
 ## Install a prebuilt release
 
@@ -19,7 +21,7 @@ Releases ship an x86_64 tarball built on Ubuntu 24.04, its `.sha256` and `instal
 curl -fLO https://github.com/juliodante-dois/radiowine/releases/latest/download/install.sh
 bash install.sh             # per user: ~/.local/share/radiowine
 bash install.sh --system    # all users: /opt/radiowine (uses sudo)
-bash install.sh --uninstall wine-11.23-r1 [--system]
+bash install.sh --uninstall wine-11.23-r2 [--system]
 ```
 
 The installer verifies the SHA-256 before extracting. Verify the build origin with
@@ -43,7 +45,7 @@ at it. `share/radiowine/build-info` holds a one-line description of the build.
 
 ## Releases
 
-Push a tag `v<RADIOWINE_REV>-<WINE_REF>` (e.g. `v1-wine-11.23`, must match `VERSION`).
+Push a tag `v<RADIOWINE_REV>-<WINE_REF>` (e.g. `v2-wine-11.23`, must match `VERSION`).
 The Release workflow builds Wine, attests the files and publishes the release. CI checks
 that every patch applies to the pinned ref with `--fuzz=0` and runs shellcheck.
 

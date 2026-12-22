@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: radiowine <radiowine@localhost>
+Date: Tue, 22 Dec 2026 00:00:00 +0000
+Subject: [PATCH] winex11: Don't present offscreen surfaces of hidden windows.
+
+A child window renders offscreen and is copied into its toplevel on present.
+When an ancestor is hidden while the child keeps presenting, the copy still
+lands on top of whatever replaced it (seen with Roblox Studio's play mode
+viewport covering a script tab).
+---
+ dlls/winex11.drv/init.c | 2 ++
+ 1 file changed, 2 insertions(+)
+
+--- a/dlls/winex11.drv/init.c
++++ b/dlls/winex11.drv/init.c
+@@ -387,6 +387,8 @@
+     HRGN region;
+ 
+     if (!hdc) return;
++    /* a hidden window must not paint over whatever replaced it in its toplevel */
++    if (!NtUserIsWindowVisible( hwnd )) return;
+     window = X11DRV_get_whole_window( toplevel );
+ 
+     /* if window is exclusive fullscreen, ignore the window region clipping rules */
+-- 
+2.47.0
+
